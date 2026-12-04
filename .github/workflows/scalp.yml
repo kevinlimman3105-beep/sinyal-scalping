@@ -1,0 +1,50 @@
+name: scalp-scanner
+
+# Tiap 5 menit, 1 menit setelah candle 5M close: cek setup scalping untuk coin di watchlist.json.
+# Kirim Telegram hanya saat ada sinyal READY baru (mode paper: dicatat & direkap otomatis).
+# Tidak pernah membuka order. Repo PUBLIC = menit Actions gratis tanpa batas.
+on:
+  schedule:
+    - cron: "1-59/5 * * * *"
+  workflow_dispatch:
+    inputs:
+      test:
+        description: "Kirim pesan tes ke Telegram"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: scalp
+  cancel-in-progress: false
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Scan
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          if [ "${{ inputs.test }}" = "true" ]; then
+            python3 -I scripts/scalp_bot.py --test
+          fi
+          python3 -I scripts/scalp_bot.py
+      - name: Simpan state
+        run: |
+          if [ -n "$(git status --porcelain state.json paper_log.csv)" ]; then
+            git config user.name "sinyal-scalping"
+            git config user.email "sinyal-scalping@users.noreply.github.com"
+            git add state.json paper_log.csv 2>/dev/null || git add state.json
+            git commit -m "update state"
+            git pull --rebase -q
+            git push
+          fi

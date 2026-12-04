@@ -1,0 +1,10 @@
+{
+ "mode": "paper",
+ "symbols": ["BTCUSDT", "ETHUSDT", "SOLUSDT", "XRPUSDT", "DOGEUSDT", "BNBUSDT", "ADAUSDT", "AVAXUSDT",
+             "LINKUSDT", "LTCUSDT", "DOTUSDT", "TRXUSDT", "BCHUSDT", "NEARUSDT", "SUIUSDT"],
+ "equity_usdt": 50,
+ "fx": 16600,
+ "leverage": 10,
+ "risk": 0.005,
+ "max_open": 2
+}
