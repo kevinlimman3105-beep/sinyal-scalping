@@ -4,8 +4,9 @@ name: scalp-scanner
 # Kirim Telegram hanya saat ada sinyal READY baru (mode paper: dicatat & direkap otomatis).
 # Tidak pernah membuka order. Repo PUBLIC = menit Actions gratis tanpa batas.
 on:
-  schedule:
-    - cron: "1-59/5 * * * *"
+  # Jadwal dinyalakan setelah repo dijadikan PUBLIC (repo private = kuota menit terbatas).
+  # schedule:
+  #   - cron: "1-59/5 * * * *"
   workflow_dispatch:
     inputs:
       test:
