@@ -1,1 +1,16 @@
-{}
+{
+ "sent": {
+  "TRXUSDT-SHORT-1796412600": 1796413146
+ },
+ "paper": {
+  "TRXUSDT-SHORT-1796412600": {
+   "symbol": "TRXUSDT",
+   "direction": "SHORT",
+   "entry": 0.2729,
+   "stop": 0.275,
+   "trail_abs": 0.0014315465094397008,
+   "breakout_close": 1796412600,
+   "sent_wib": "2026-12-05 02:39"
+  }
+ }
+}
