@@ -67,28 +67,68 @@ def rp(x):
 
 
 def card(sig, cfg):
+    """Same layout as the intraday bot (sinyal-bot), plus a PAPER line in paper mode."""
     sz = sig.get("size") or {}
     base = sig["symbol"].replace("USDT", "")
     arah = sig["direction"]
     icon = "\U0001F7E2" if arah == "LONG" else "\U0001F534"
     paper = cfg.get("mode", "paper") == "paper"
-    head = "🧪 <b>PAPER — SCALP SIGNAL</b>\n" if paper else "⚡ <b>SCALP SIGNAL</b>\n"
-    tr = sig["trailing"]
     idr = f" (≈{rp(sz['risk_idr'])})" if sz.get("risk_idr") else ""
-    foot = ("<i>Uji coba, jangan pakai uang sungguhan dulu: backtest scalping ≈ −0,01R/trade setelah fee. "
-            "Bot mencatat hasilnya sendiri.</i>" if paper else
-            "<i>Backtest scalping ≈ −0,01R/trade setelah fee (belum terbukti untung). Batalkan limit bila lewat batas.</i>")
+    lev = int(float(sz.get("leverage", cfg.get("leverage", 10))))
+    head = "🧪 <b>PAPER (uji coba, jangan dipasang)</b>\n" if paper else ""
+    note = ("Scalp paper: bot mencatat hasilnya sendiri. " if paper else "Scalp, backtest belum terbukti untung. ")
     return (
         f"{head}<b>#{base}/USDT - {arah.capitalize()}</b> {icon}\n\n"
         f"Entry: {sig['entry_limit']} (limit, s/d {sig['limit_valid_until']})\n"
-        f"Stop Loss: {sig['stop_loss']}\n"
-        f"Trailing Stop: {tr['callback_pct']}% · Time stop 2 jam\n\n"
-        f"Leverage: x{int(float(sz.get('leverage', cfg.get('leverage', 10))))} isolated\n"
-        f"Size: {sz.get('qty')} {base} ({sz.get('notional_usdt')} USDT)\n"
-        f"Risk: {sz.get('risk_budget_usdt')} USDT{idr}\n"
-        f"Filter: {sig.get('filters_passed', 5)}/5 · volume {sig.get('rvol')}x\n\n"
-        f"{foot}\n<i>Data {sig['source']}, {sig['data_wib']}. Bot tidak membuka order.</i>"
+        f"Stop Loss: {sig['stop_loss']}\n\n"
+        f"Trailing Stop: {sig['trailing']['callback_pct']}%\n"
+        f"Time Stop: 2 jam\n\n"
+        f"Leverage: x{lev} isolated\n"
+        f"Size: {sz.get('qty'):g} {base} ({sz.get('notional_usdt')} USDT)\n"
+        f"Risk: {sz.get('risk_budget_usdt')} USDT{idr}\n\n"
+        f"<i>{note}Maks {cfg.get('max_open', 2)} posisi. Batalkan limit bila lewat batas. "
+        f"Data {sig['source']}, {sig['data_wib']}. Bot tidak membuka order.</i>"
     )
+
+
+def send_photo(path, caption, dry):
+    """sendPhoto with HTML caption; falls back to a text message on any failure."""
+    if dry:
+        print(f"---- TELEGRAM PHOTO {path} ----\n" + caption + "\n------------------")
+        return
+    token, chat = os.environ.get("TELEGRAM_BOT_TOKEN"), os.environ.get("TELEGRAM_CHAT_ID")
+    try:
+        boundary = "----scalpbot" + str(int(time.time() * 1000))
+        parts = []
+        for k, v in (("chat_id", chat), ("caption", caption), ("parse_mode", "HTML")):
+            parts.append(f'--{boundary}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n{v}\r\n'.encode())
+        with open(path, "rb") as f:
+            img = f.read()
+        parts.append(f'--{boundary}\r\nContent-Disposition: form-data; name="photo"; filename="chart.png"\r\n'
+                     f'Content-Type: image/png\r\n\r\n'.encode() + img + b"\r\n")
+        parts.append(f"--{boundary}--\r\n".encode())
+        req = urllib.request.Request(f"https://api.telegram.org/bot{token}/sendPhoto", b"".join(parts),
+                                     {"Content-Type": f"multipart/form-data; boundary={boundary}"})
+        with urllib.request.urlopen(req, timeout=30) as r:
+            r.read()
+    except Exception as e:
+        print(f"sendPhoto gagal ({e}), kirim teks saja")
+        send(caption, dry)
+
+
+def send_signal(sig, cfg, dry):
+    import subprocess
+    caption = card(sig, cfg)
+    png = os.path.join(ROOT, f"chart_{sig['symbol']}.png")
+    try:
+        subprocess.run([sys.executable, "-I", os.path.join(HERE, "chart.py"), "--symbol", sig["symbol"],
+                        "--entry", str(sig["entry_limit"]), "--sl", str(sig["stop_loss"]),
+                        "--direction", sig["direction"], "--tf", "5m", "--out", png],
+                       check=True, capture_output=True, timeout=90)
+        send_photo(png, caption, dry)
+    except Exception as e:
+        print(f"chart gagal: {e}")
+        send(caption, dry)
 
 
 def fetch_events():
@@ -249,7 +289,7 @@ def scan(dry):
         if block:
             print(f"{sym}: ditahan, berita high-impact: {block}")
             continue
-        send(card(sig, cfg), dry)
+        send_signal(sig, cfg, dry)
         sent[key] = int(now)
         paper[key] = {"symbol": sym, "direction": sig["direction"], "entry": sig["entry_limit"],
                       "stop": sig["stop_loss"], "trail_abs": sig["trailing"]["abs"],
