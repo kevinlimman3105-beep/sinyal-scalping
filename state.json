@@ -4,24 +4,5 @@
   "BNBUSDT-SHORT-1796416200": 1796416211,
   "LTCUSDT-SHORT-1796415900": 1796416211
  },
- "paper": {
-  "BNBUSDT-SHORT-1796416200": {
-   "symbol": "BNBUSDT",
-   "direction": "SHORT",
-   "entry": 474.27,
-   "stop": 483.93,
-   "trail_abs": 6.440211970594383,
-   "breakout_close": 1796416200,
-   "sent_wib": "2026-12-05 03:30"
-  },
-  "LTCUSDT-SHORT-1796415900": {
-   "symbol": "LTCUSDT",
-   "direction": "SHORT",
-   "entry": 37.52,
-   "stop": 38.29,
-   "trail_abs": 0.5160467631870661,
-   "breakout_close": 1796415900,
-   "sent_wib": "2026-12-05 03:30"
-  }
- }
+ "paper": {}
 }
