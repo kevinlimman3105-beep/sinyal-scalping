@@ -7,24 +7,5 @@
   "SOLUSDT-SHORT-1796462700": 1796462705,
   "DOGEUSDT-SHORT-1796462700": 1796462705
  },
- "paper": {
-  "SOLUSDT-SHORT-1796462700": {
-   "symbol": "SOLUSDT",
-   "direction": "SHORT",
-   "entry": 56.76,
-   "stop": 57.65,
-   "trail_abs": 0.5910298871985601,
-   "breakout_close": 1796462700,
-   "sent_wib": "2026-12-05 16:25"
-  },
-  "DOGEUSDT-SHORT-1796462700": {
-   "symbol": "DOGEUSDT",
-   "direction": "SHORT",
-   "entry": 0.04558,
-   "stop": 0.04629,
-   "trail_abs": 0.00047238859711157044,
-   "breakout_close": 1796462700,
-   "sent_wib": "2026-12-05 16:25"
-  }
- }
+ "paper": {}
 }
